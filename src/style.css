@@ -1175,6 +1175,9 @@ details.group-block > summary { padding: var(--gap-control) var(--inset-control)
 .fm-choice button.is-on { background: var(--ink); color: var(--bg); }
 .fm-field { display: grid; grid-template-columns: 1fr auto; gap: var(--s1) var(--s3); align-items: center; font-size: 13px; color: var(--muted); }
 .fm-field input { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); }
+.fm-stops { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+.fm-stops button { font: inherit; font-size: 11px; line-height: 16px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; font-variant-numeric: tabular-nums; }
+.fm-stops button.is-on { color: var(--ink); font-weight: 650; }
 .fm-num { font-variant-numeric: tabular-nums; color: var(--ink); }
 .fm-acts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
 .fm-copyline { margin: 0; flex: 1 1 280px; max-width: 52ch; color: var(--muted); font-size: 15px; line-height: 1.45; }

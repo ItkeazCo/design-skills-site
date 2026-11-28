@@ -80,13 +80,27 @@ function TileMove({ duration, distance, direction, ease }) {
   );
 }
 
-function Field({ label, value, unit, min, max, step, onChange, onDone }) {
+const STOPS = {
+  stagger: [0, 20, 30, 40, 50, 70, 100],
+  duration: [200, 300, 400, 600, 800],
+  tile: [8, 16, 24, 32, 48, 80],
+  distance: [50, 80, 100, 110],
+};
+
+function Field({ label, value, unit, stops, onChange, onDone }) {
+  const index = Math.max(0, stops.indexOf(value));
+  const pick = (i) => onChange(stops[i]);
   return (
-    <label className="fm-field">
+    <div className="fm-field">
       <span>{label}</span>
       <span className="fm-num">{value}{unit}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} onPointerUp={onDone} onKeyUp={onDone} />
-    </label>
+      <input type="range" min={0} max={stops.length - 1} step={1} value={index} onChange={(e) => pick(Number(e.target.value))} onPointerUp={onDone} onKeyUp={onDone} />
+      <span className="fm-stops">
+        {stops.map((stop, i) => (
+          <button type="button" key={stop} className={stop === value ? 'is-on' : ''} onClick={() => { pick(i); onDone(); }}>{stop}</button>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -150,11 +164,11 @@ export function FramerExamples() {
         {mode === 'headline' ? <Choice label="פיצול" options={SPLITS} value={split} onChange={(id) => { setSplit(id); play(); }} /> : null}
         <Choice label="כיוון" options={DIRECTIONS} value={direction} onChange={(id) => { setDirection(id); play(); }} />
         <Choice label="עקומה" options={EASES} value={easeId} onChange={(id) => { setEaseId(id); play(); }} />
-        {mode === 'headline' ? <Field label="השהייה" value={stagger} unit="ms" min={0} max={120} step={5} onChange={setStagger} onDone={play} /> : null}
-        <Field label="משך" value={duration} unit="ms" min={200} max={1000} step={20} onChange={setDuration} onDone={play} />
+        {mode === 'headline' ? <Field label="השהייה" value={stagger} unit="ms" stops={STOPS.stagger} onChange={setStagger} onDone={play} /> : null}
+        <Field label="משך" value={duration} unit="ms" stops={STOPS.duration} onChange={setDuration} onDone={play} />
         {mode === 'tile'
-          ? <Field label="מרחק" value={tileDistance} unit="px" min={8} max={160} step={4} onChange={setTileDistance} onDone={play} />
-          : <Field label="מרחק" value={distance} unit="%" min={20} max={140} step={5} onChange={setDistance} onDone={play} />}
+          ? <Field label="מרחק" value={tileDistance} unit="px" stops={STOPS.tile} onChange={setTileDistance} onDone={play} />
+          : <Field label="מרחק" value={distance} unit="%" stops={STOPS.distance} onChange={setDistance} onDone={play} />}
       </div>
       <div className="fm-acts">
         <p className="fm-copyline" dir="rtl">{sentence}</p>
