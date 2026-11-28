@@ -87,33 +87,56 @@ const STOPS = {
   distance: [50, 80, 100, 110],
 };
 
+function Curve({ ease }) {
+  const [x1, y1, x2, y2] = ease;
+  const pad = 10;
+  const size = 96;
+  const span = size - pad * 2;
+  const x = (t) => pad + t * span;
+  const y = (t) => pad + (1 - t) * span;
+  return (
+    <svg className="fm-curve" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <rect className="fm-axis" x={pad} y={pad} width={span} height={span} />
+      <path className="fm-bezier" d={`M ${x(0)} ${y(0)} C ${x(x1)} ${y(y1)}, ${x(x2)} ${y(y2)}, ${x(1)} ${y(1)}`} />
+    </svg>
+  );
+}
+
 function Field({ label, value, unit, stops, onChange, onDone }) {
   const index = Math.max(0, stops.indexOf(value));
   const pick = (i) => onChange(stops[i]);
   return (
-    <div className="fm-field">
-      <span>{label}</span>
-      <span className="fm-num">{value}{unit}</span>
-      <input type="range" min={0} max={stops.length - 1} step={1} value={index} onChange={(e) => pick(Number(e.target.value))} onPointerUp={onDone} onKeyUp={onDone} />
-      <span className="fm-stops">
+    <div className="fm-row">
+      <span className="fm-key">{label}</span>
+      <span className="fm-scrub">
+        <span className="fm-rail" />
         {stops.map((stop, i) => (
-          <button type="button" key={stop} className={stop === value ? 'is-on' : ''} onClick={() => { pick(i); onDone(); }}>{stop}</button>
+          <button
+            type="button"
+            key={stop}
+            className={stop === value ? 'is-on' : ''}
+            style={{ insetInlineStart: `${(i / (stops.length - 1)) * 100}%` }}
+            onClick={() => { pick(i); onDone(); }}
+            aria-label={`${label} ${stop}${unit}`}
+          />
         ))}
+        <input type="range" min={0} max={stops.length - 1} step={1} value={index} aria-label={label} onChange={(e) => pick(Number(e.target.value))} onPointerUp={onDone} onKeyUp={onDone} />
       </span>
+      <span className="fm-num">{value}<span>{unit}</span></span>
     </div>
   );
 }
 
 function Choice({ label, options, value, onChange }) {
   return (
-    <fieldset className="fm-choice">
-      <legend>{label}</legend>
-      <div>
+    <div className="fm-row">
+      <span className="fm-key">{label}</span>
+      <span className="fm-vals">
         {options.map((opt) => (
           <button type="button" key={opt.id} className={opt.id === value ? 'is-on' : ''} aria-pressed={opt.id === value} onClick={() => onChange(opt.id)}>{opt.label}</button>
         ))}
-      </div>
-    </fieldset>
+      </span>
+    </div>
   );
 }
 
@@ -159,11 +182,14 @@ export function FramerExamples() {
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
       ) : null}
-      <div className="fm-controls">
+      <div className="fm-graph" dir="rtl">
+        <Curve ease={ease.value} />
+        <Choice label="עקומה" options={EASES} value={easeId} onChange={(id) => { setEaseId(id); play(); }} />
+      </div>
+      <div className="fm-inspector" dir="rtl">
         <Choice label="מה זז" options={[{ id: 'tile', label: 'טייל' }, { id: 'headline', label: 'כותרת' }]} value={mode} onChange={(id) => { setMode(id); play(); }} />
         {mode === 'headline' ? <Choice label="פיצול" options={SPLITS} value={split} onChange={(id) => { setSplit(id); play(); }} /> : null}
         <Choice label="כיוון" options={DIRECTIONS} value={direction} onChange={(id) => { setDirection(id); play(); }} />
-        <Choice label="עקומה" options={EASES} value={easeId} onChange={(id) => { setEaseId(id); play(); }} />
         {mode === 'headline' ? <Field label="השהייה" value={stagger} unit="ms" stops={STOPS.stagger} onChange={setStagger} onDone={play} /> : null}
         <Field label="משך" value={duration} unit="ms" stops={STOPS.duration} onChange={setDuration} onDone={play} />
         {mode === 'tile'
