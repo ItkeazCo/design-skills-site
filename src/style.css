@@ -1169,9 +1169,12 @@ details.group-block > summary { padding: var(--gap-control) var(--inset-control)
 .fm-text textarea { width: 100%; min-height: 64px; resize: vertical; font: inherit; font-size: 18px; color: var(--ink); background: var(--card); border: 0; border-radius: var(--r-md); padding: var(--s3); }
 .fm-graph { display: flex; align-items: center; gap: var(--s4); width: min(100%, 460px); margin-top: var(--s5); }
 .fm-inspector, .fm-acts, .fm-text { width: min(100%, 460px); }
-.fm-curve { width: 96px; height: 96px; flex: none; }
-.fm-axis { fill: none; stroke: var(--hairline); stroke-width: 1; }
-.fm-bezier { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+.fm-curve { width: 148px; height: 178px; flex: none; touch-action: none; }
+.fm-axis, .fm-grid { fill: none; stroke: var(--hairline); stroke-width: 1; }
+.fm-handle-line { fill: none; stroke: var(--muted); stroke-width: 1; }
+.fm-bezier { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; }
+.fm-end { fill: var(--ink); }
+.fm-handle { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; cursor: grab; }
 .fm-graph .fm-row { border: 0; min-height: 0; }
 .fm-inspector { max-width: 440px; margin-top: var(--s4); }
 .fm-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: 36px; border-top: 1px solid var(--hairline); }

@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Button } from './graphite/react/index.js';
 import { copy } from './details.js';
 
 const EASES = [
-  { id: 'sharp', label: 'ease-out חד', value: [0.16, 1, 0.3, 1] },
-  { id: 'soft', label: 'ease-out רך', value: [0.23, 1, 0.32, 1] },
+  { id: 'sharp', label: 'ease-out חד', value: [0.15, 1, 0.3, 1] },
+  { id: 'soft', label: 'ease-out רך', value: [0.25, 1, 0.35, 1] },
   { id: 'linear', label: 'לינארי', value: [0, 0, 1, 1] },
 ];
+const snap = (n, step, min, max) => {
+  const v = Math.round(n / step) * step;
+  return Math.min(max, Math.max(min, Number(v.toFixed(2))));
+};
 const SPLITS = [
   { id: 'words', label: 'מילים' },
   { id: 'chars', label: 'אותיות' },
@@ -87,17 +91,55 @@ const STOPS = {
   distance: [50, 80, 100, 110],
 };
 
-function Curve({ ease }) {
-  const [x1, y1, x2, y2] = ease;
-  const pad = 10;
-  const size = 96;
-  const span = size - pad * 2;
-  const x = (t) => pad + t * span;
-  const y = (t) => pad + (1 - t) * span;
+function Curve({ curve, onChange, onDone }) {
+  const ref = useRef(null);
+  const drag = useRef(0);
+  const [x1, y1, x2, y2] = curve;
+  const x0 = 36;
+  const y0 = 112;
+  const w = 88;
+  const X = (t) => x0 + t * w;
+  const Y = (t) => y0 - t * w;
+  const fromEvent = (e) => {
+    const box = ref.current.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * 160;
+    const py = -28 + ((e.clientY - box.top) / box.height) * 192;
+    return {
+      x: snap((px - x0) / w, 0.05, 0, 1),
+      y: snap((y0 - py) / w, 0.05, -0.5, 1.5),
+    };
+  };
+  const down = (which) => (e) => {
+    e.preventDefault();
+    drag.current = which;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    if (!drag.current) return;
+    const p = fromEvent(e);
+    onChange(drag.current === 1 ? [p.x, p.y, x2, y2] : [x1, y1, p.x, p.y]);
+  };
+  const up = () => { if (drag.current) onDone(); drag.current = 0; };
+  const grid = [0, 0.25, 0.5, 0.75, 1];
   return (
-    <svg className="fm-curve" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-      <rect className="fm-axis" x={pad} y={pad} width={span} height={span} />
-      <path className="fm-bezier" d={`M ${x(0)} ${y(0)} C ${x(x1)} ${y(y1)}, ${x(x2)} ${y(y2)}, ${x(1)} ${y(1)}`} />
+    <svg
+      className="fm-curve"
+      viewBox="0 -28 160 192"
+      ref={ref}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    >
+      <rect className="fm-axis" x={x0} y={Y(1)} width={w} height={w} />
+      {grid.map((g) => (
+        <path key={g} className="fm-grid" d={`M ${X(g)} ${Y(0)} V ${Y(1)} M ${X(0)} ${Y(g)} H ${X(1)}`} />
+      ))}
+      <path className="fm-handle-line" d={`M ${X(0)} ${Y(0)} L ${X(x1)} ${Y(y1)} M ${X(1)} ${Y(1)} L ${X(x2)} ${Y(y2)}`} />
+      <path className="fm-bezier" d={`M ${X(0)} ${Y(0)} C ${X(x1)} ${Y(y1)}, ${X(x2)} ${Y(y2)}, ${X(1)} ${Y(1)}`} />
+      <circle className="fm-end" cx={X(0)} cy={Y(0)} r="3.5" />
+      <circle className="fm-end" cx={X(1)} cy={Y(1)} r="3.5" />
+      <circle className="fm-handle" cx={X(x1)} cy={Y(y1)} r="7" onPointerDown={down(1)} />
+      <circle className="fm-handle" cx={X(x2)} cy={Y(y2)} r="7" onPointerDown={down(2)} />
     </svg>
   );
 }
@@ -151,16 +193,16 @@ export function FramerExamples() {
   const [distance, setDistance] = useState(110);
   const [direction, setDirection] = useState('up');
   const [easeId, setEaseId] = useState('sharp');
+  const [curve, setCurve] = useState(EASES[0].value);
   const [run, setRun] = useState(0);
-  const ease = EASES.find((e) => e.id === easeId) || EASES[0];
   const splitLabel = SPLITS.find((s) => s.id === split).label;
   const dirLabel = DIRECTIONS.find((d) => d.id === direction).label;
   const rtl = /[\u0590-\u05FF]/.test(text);
   const sentence = useMemo(() => (
     mode === 'tile'
-      ? `טייל נכנס ${dirLabel}, ${tileDistance}px, במשך ${duration}ms, ${ease.label}.`
-      : `כותרת לפי ${splitLabel}. כל חלק נכנס ${dirLabel}, ${stagger}ms אחרי הקודם, במשך ${duration}ms, מרחק ${distance}%, ${ease.label}.`
-  ), [mode, splitLabel, dirLabel, stagger, duration, distance, tileDistance, ease.label]);
+      ? `טייל נכנס ${dirLabel}, ${tileDistance}px, במשך ${duration}ms, cubic-bezier(${curve.join(', ')}).`
+      : `כותרת לפי ${splitLabel}. כל חלק נכנס ${dirLabel}, ${stagger}ms אחרי הקודם, במשך ${duration}ms, מרחק ${distance}%, cubic-bezier(${curve.join(', ')}).`
+  ), [mode, splitLabel, dirLabel, stagger, duration, distance, tileDistance, curve]);
   const play = () => setRun((n) => n + 1);
 
   return (
@@ -173,8 +215,8 @@ export function FramerExamples() {
         {reduced
           ? (mode === 'tile' ? <article className="fm-tile"><strong>טייל</strong><span>נכנס לכאן</span></article> : <p className="fm-line" dir={rtl ? 'rtl' : 'ltr'}>{text}</p>)
           : mode === 'tile'
-            ? <TileMove duration={duration} distance={tileDistance} direction={direction} ease={ease.value} />
-            : <Headline text={text} split={split} stagger={stagger} duration={duration} distance={distance} direction={direction} ease={ease.value} rtl={rtl} />}
+            ? <TileMove duration={duration} distance={tileDistance} direction={direction} ease={curve} />
+            : <Headline text={text} split={split} stagger={stagger} duration={duration} distance={distance} direction={direction} ease={curve} rtl={rtl} />}
       </div>
       {mode === 'headline' ? (
         <label className="fm-text">
@@ -183,8 +225,8 @@ export function FramerExamples() {
         </label>
       ) : null}
       <div className="fm-graph" dir="rtl">
-        <Curve ease={ease.value} />
-        <Choice label="עקומה" options={EASES} value={easeId} onChange={(id) => { setEaseId(id); play(); }} />
+        <Curve curve={curve} onDone={play} onChange={(next) => { setCurve(next); setEaseId(EASES.find((item) => item.value.join() === next.join())?.id || ''); }} />
+        <Choice label="עקומה" options={EASES} value={easeId} onChange={(id) => { setEaseId(id); setCurve(EASES.find((item) => item.id === id).value); play(); }} />
       </div>
       <div className="fm-inspector" dir="rtl">
         <Choice label="מה זז" options={[{ id: 'tile', label: 'טייל' }, { id: 'headline', label: 'כותרת' }]} value={mode} onChange={(id) => { setMode(id); play(); }} />
