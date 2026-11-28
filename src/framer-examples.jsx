@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Button } from './graphite/react/index.js';
 import { copy } from './details.js';
@@ -83,6 +83,14 @@ function TileMove({ duration, distance, direction, ease }) {
     </motion.article>
   );
 }
+
+const SAVE_KEY = 'ds-motion-saves';
+const readSaves = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+};
 
 const STOPS = {
   stagger: [0, 20, 30, 40, 50, 70, 100],
@@ -195,6 +203,9 @@ export function FramerExamples() {
   const [easeId, setEaseId] = useState('sharp');
   const [curve, setCurve] = useState(EASES[0].value);
   const [run, setRun] = useState(0);
+  const [name, setName] = useState('');
+  const [saves, setSaves] = useState(readSaves);
+  useEffect(() => { localStorage.setItem(SAVE_KEY, JSON.stringify(saves)); }, [saves]);
   const splitLabel = SPLITS.find((s) => s.id === split).label;
   const dirLabel = DIRECTIONS.find((d) => d.id === direction).label;
   const rtl = /[\u0590-\u05FF]/.test(text);
@@ -204,6 +215,25 @@ export function FramerExamples() {
       : `כותרת לפי ${splitLabel}. כל חלק נכנס ${dirLabel}, ${stagger}ms אחרי הקודם, במשך ${duration}ms, מרחק ${distance}%, cubic-bezier(${curve.join(', ')}).`
   ), [mode, splitLabel, dirLabel, stagger, duration, distance, tileDistance, curve]);
   const play = () => setRun((n) => n + 1);
+  const snapshot = { mode, text, split, tileDistance, stagger, duration, distance, direction, easeId, curve, sentence };
+  const save = () => {
+    const label = name.trim() || sentence;
+    setSaves((list) => [{ id: Date.now(), name: label, ...snapshot }, ...list].slice(0, 12));
+    setName('');
+  };
+  const openSave = (item) => {
+    setMode(item.mode === 'headline' ? 'headline' : 'tile');
+    setText(item.text || '');
+    setSplit(SPLITS.some((s) => s.id === item.split) ? item.split : 'words');
+    setTileDistance(STOPS.tile.includes(item.tileDistance) ? item.tileDistance : 32);
+    setStagger(STOPS.stagger.includes(item.stagger) ? item.stagger : 50);
+    setDuration(STOPS.duration.includes(item.duration) ? item.duration : 600);
+    setDistance(STOPS.distance.includes(item.distance) ? item.distance : 110);
+    setDirection(DIRECTIONS.some((d) => d.id === item.direction) ? item.direction : 'up');
+    setEaseId(item.easeId || '');
+    setCurve(Array.isArray(item.curve) && item.curve.length === 4 ? item.curve : EASES[0].value);
+    setRun((n) => n + 1);
+  };
 
   return (
     <main id="main" className="fm-page">
@@ -243,6 +273,20 @@ export function FramerExamples() {
         <Button variant="soft" size="sm" onClick={(e) => copy(sentence, e.currentTarget)}>Copy this</Button>
         <Button variant="ghost" size="sm" onClick={play} disabled={reduced}>הפעל שוב</Button>
       </div>
+      <form className="fm-save" dir="rtl" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="שם לשמירה" aria-label="שם לשמירה" />
+        <Button variant="soft" size="sm" type="submit">שמור</Button>
+      </form>
+      {saves.length ? (
+        <ul className="fm-saved" dir="rtl">
+          {saves.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => openSave(item)}>{item.name}</button>
+              <button type="button" aria-label="מחק" onClick={() => setSaves((list) => list.filter((s) => s.id !== item.id))}>×</button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {reduced ? <p className="fm-he">המערכת ביקשה פחות תנועה, אז הכותרת נשארת במקום.</p> : null}
     </main>
   );
